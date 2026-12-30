@@ -104,4 +104,4 @@ Ce projet n'est pas affilié à l'équipe MustardOS.
 
 ## Licence
 
-Aucune licence n'est définie pour l'instant.
+Ce projet est distribué sous licence [MIT](LICENSE).
