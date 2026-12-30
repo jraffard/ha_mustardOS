@@ -5,14 +5,76 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST
+from homeassistant.core import callback
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import MustardOSClient, MustardOSError
-from .const import CONF_MAC, CONF_MODEL, CONF_SERIAL, DOMAIN
+from .const import (
+    CONF_MAC,
+    CONF_MODEL,
+    CONF_SERIAL,
+    CONF_STORAGE_ALERT,
+    CONF_STORAGE_WARNING,
+    CONF_TEMPERATURE_ALERT,
+    DEFAULT_STORAGE_ALERT,
+    DEFAULT_STORAGE_WARNING,
+    DEFAULT_TEMPERATURE_ALERT,
+    DOMAIN,
+)
+
+
+class MustardOSOptionsFlow(OptionsFlow):
+    """Set the alert thresholds of a console."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the thresholds."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input[CONF_STORAGE_WARNING] >= user_input[CONF_STORAGE_ALERT]:
+                errors["base"] = "invalid_storage_thresholds"
+            else:
+                return self.async_create_entry(title="", data=user_input)
+        options = self.config_entry.options
+        number = selector.NumberSelectorConfig
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_TEMPERATURE_ALERT,
+                    default=options.get(
+                        CONF_TEMPERATURE_ALERT, DEFAULT_TEMPERATURE_ALERT
+                    ),
+                ): selector.NumberSelector(
+                    number(
+                        min=40, max=100, step=1, unit_of_measurement="°C", mode="box"
+                    )
+                ),
+                vol.Required(
+                    CONF_STORAGE_WARNING,
+                    default=options.get(CONF_STORAGE_WARNING, DEFAULT_STORAGE_WARNING),
+                ): selector.NumberSelector(
+                    number(min=1, max=99, step=1, unit_of_measurement="%", mode="box")
+                ),
+                vol.Required(
+                    CONF_STORAGE_ALERT,
+                    default=options.get(CONF_STORAGE_ALERT, DEFAULT_STORAGE_ALERT),
+                ): selector.NumberSelector(
+                    number(min=1, max=100, step=1, unit_of_measurement="%", mode="box")
+                ),
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
 
 class MustardOSConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -88,6 +150,12 @@ class MustardOSConfigFlow(ConfigFlow, domain=DOMAIN):
                 "host": self._data[CONF_HOST],
             },
         )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow."""
+        return MustardOSOptionsFlow()
 
     def _create(self) -> ConfigFlowResult:
         return self.async_create_entry(title=self._data[CONF_MODEL], data=self._data)

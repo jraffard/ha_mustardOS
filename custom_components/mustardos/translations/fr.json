@@ -27,6 +27,12 @@
     "binary_sensor": {
       "playing": {
         "name": "Jeu en cours"
+      },
+      "overheating": {
+        "name": "Surchauffe"
+      },
+      "storage_full": {
+        "name": "Stockage plein"
       }
     },
     "sensor": {
@@ -60,6 +66,27 @@
       "storage_free": {
         "name": "{label} libre"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Seuils d'alerte",
+        "description": "La carte et les capteurs d'alerte utilisent ces valeurs.",
+        "data": {
+          "temperature_alert": "Alerte de température",
+          "storage_warning": "Avertissement de stockage",
+          "storage_alert": "Alerte de stockage"
+        },
+        "data_description": {
+          "temperature_alert": "Alerte quand la température dépasse cette valeur.",
+          "storage_warning": "Avertissement quand un stockage est rempli à au moins cette valeur.",
+          "storage_alert": "Alerte quand un stockage dépasse ce taux d'utilisation."
+        }
+      }
+    },
+    "error": {
+      "invalid_storage_thresholds": "L'avertissement de stockage doit être inférieur à l'alerte de stockage."
     }
   }
 }

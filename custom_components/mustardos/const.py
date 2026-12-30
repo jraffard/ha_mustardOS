@@ -14,3 +14,11 @@ REQUEST_TIMEOUT = 10
 CONF_MAC = "mac"
 CONF_MODEL = "model"
 CONF_SERIAL = "serial"
+
+# Alert thresholds, set in the integration options.
+CONF_TEMPERATURE_ALERT = "temperature_alert"
+CONF_STORAGE_WARNING = "storage_warning"
+CONF_STORAGE_ALERT = "storage_alert"
+DEFAULT_TEMPERATURE_ALERT = 85
+DEFAULT_STORAGE_WARNING = 80
+DEFAULT_STORAGE_ALERT = 90

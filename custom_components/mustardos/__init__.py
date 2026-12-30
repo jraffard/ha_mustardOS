@@ -38,8 +38,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: MustardOSConfigEntry) ->
     # prevent the setup, the entities then simply show as unavailable.
     await coordinator.async_refresh()
     entry.runtime_data = coordinator
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_options_updated(
+    hass: HomeAssistant, entry: MustardOSConfigEntry
+) -> None:
+    """Apply new alert thresholds at once."""
+    await entry.runtime_data.async_request_refresh()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MustardOSConfigEntry) -> bool:

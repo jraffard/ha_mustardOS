@@ -27,6 +27,12 @@
     "binary_sensor": {
       "playing": {
         "name": "Game in progress"
+      },
+      "overheating": {
+        "name": "Overheating"
+      },
+      "storage_full": {
+        "name": "Storage full"
       }
     },
     "sensor": {
@@ -60,6 +66,27 @@
       "storage_free": {
         "name": "{label} free"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alert thresholds",
+        "description": "The dashboard card and the alert sensors use these values.",
+        "data": {
+          "temperature_alert": "Temperature alert",
+          "storage_warning": "Storage warning",
+          "storage_alert": "Storage alert"
+        },
+        "data_description": {
+          "temperature_alert": "Alert when the temperature is above this value.",
+          "storage_warning": "Warning when a storage device is at least this full.",
+          "storage_alert": "Alert when a storage device is above this share used."
+        }
+      }
+    },
+    "error": {
+      "invalid_storage_thresholds": "The storage warning must be lower than the storage alert."
     }
   }
 }
