@@ -1,0 +1,65 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Allumez la console et activez le tableau de bord web dans ses réglages de services web.",
+        "data": {
+          "host": "Adresse"
+        },
+        "data_description": {
+          "host": "Adresse IP affichée sur le tableau de bord de la console, par exemple 192.168.1.50."
+        }
+      },
+      "confirm": {
+        "description": "Ajouter {model} ({host}) ?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Aucun tableau de bord MustardOS ne répond à cette adresse."
+    },
+    "abort": {
+      "already_configured": "Cette console est déjà configurée.",
+      "cannot_connect": "Aucun tableau de bord MustardOS ne répond à cette adresse."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "playing": {
+        "name": "Jeu en cours"
+      }
+    },
+    "sensor": {
+      "battery_voltage": {
+        "name": "Tension de la batterie"
+      },
+      "running": {
+        "name": "Programme en cours"
+      },
+      "playtime": {
+        "name": "Temps de jeu"
+      },
+      "launches": {
+        "name": "Lancements"
+      },
+      "titles": {
+        "name": "Titres joués"
+      },
+      "most_played": {
+        "name": "Jeu le plus joué"
+      },
+      "version": {
+        "name": "Version"
+      },
+      "last_boot": {
+        "name": "Dernier démarrage"
+      },
+      "storage_used": {
+        "name": "{label} utilisé"
+      },
+      "storage_free": {
+        "name": "{label} libre"
+      }
+    }
+  }
+}

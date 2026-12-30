@@ -1,0 +1,14 @@
+{
+  "domain": "mustardos",
+  "name": "MustardOS",
+  "codeowners": ["@jraffard"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "dhcp": [{ "hostname": "muos-*" }, { "registered_devices": true }],
+  "documentation": "https://github.com/jraffard/ha_mustardOS",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/jraffard/ha_mustardOS/issues",
+  "requirements": [],
+  "version": "0.2.1"
+}
