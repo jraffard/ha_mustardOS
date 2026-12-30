@@ -1,55 +1,55 @@
-# MustardOS pour Home Assistant
+# MustardOS for Home Assistant
 
-Intégration personnelle pour Home Assistant qui suit une console de jeu portable tournant sous [MustardOS](https://muos.dev/) : état en temps réel (en jeu, dans les menus, éteinte), batterie, temps de jeu, lancements, jeux les plus joués, stockage, Wi‑Fi, et deux cartes Lovelace pour le tableau de bord.
+A personal Home Assistant integration that tracks a handheld game console running [MustardOS](https://muos.dev/): real-time state (playing, in the menus, off), battery, playtime, launches, most played games, storage, Wi‑Fi, and two Lovelace cards for your dashboard.
 
-L'intégration ne fait que **lire** le tableau de bord web de la console (aucune commande n'est envoyée à la console).
+The integration only **reads** the console's web dashboard. No command is ever sent to the console.
 
-## Fonctionnalités
+## Features
 
-**Capteurs** (sur l'appareil « console ») :
+**Sensors** (on the "console" device):
 
-- Batterie (pourcentage et tension), température, signal Wi‑Fi
-- Version de MustardOS, date du dernier démarrage
-- Temps de jeu, nombre de lancements, nombre de titres, jeu le plus joué
-- Stockage (un capteur par support)
+- Battery (percentage and voltage), temperature, Wi‑Fi signal
+- MustardOS version, last boot date
+- Playtime, number of launches, number of titles, most played game
+- Storage (one sensor per storage device)
 
-**Capteurs binaires** :
+**Binary sensors**:
 
-- Connectivité (la console répond ou non)
-- En charge
-- En jeu
+- Connectivity (whether the console answers)
+- Charging
+- Playing
 
-**Cartes Lovelace** (ajoutées automatiquement au tableau de bord) :
+**Lovelace cards** (added automatically to the frontend):
 
-- `mustardos-card` : carte complète (jeu en cours, temps de jeu, jeux les plus joués, stockage)
-- `mustardos-mini-card` : version compacte
+- `mustardos-card`: full card (current game, playtime, most played games, storage)
+- `mustardos-mini-card`: compact version
 
-Interface en français et en anglais.
+The interface is available in French and English.
 
-### Aperçu
+### Preview
 
-![Aperçu des cartes MustardOS : console en jeu, dans les menus, éteinte, et mini-carte, en thème clair et sombre](docs/images/apercu-cartes.png)
+![MustardOS card preview: console playing, in the menus, off, and mini card, in light and dark themes](docs/images/apercu-cartes.png)
 
-## Prérequis
+## Requirements
 
-- Home Assistant récent (le code utilise l'API de configuration par entrée et le découvrement DHCP)
-- Une console tournant sous MustardOS, sur le même réseau que Home Assistant
-- Le **Web Dashboard** activé dans les réglages *Web Services* de la console, et la console allumée
+- A recent Home Assistant version (the code uses config entries and DHCP discovery)
+- A console running MustardOS, on the same network as Home Assistant
+- The **Web Dashboard** enabled in the console's *Web Services* settings, and the console switched on
 
 ## Installation
 
 ### Via HACS
 
-1. Dans HACS, ouvrez **Intégrations → menu ⋮ → Dépôts personnalisés**.
-2. Ajoutez `https://github.com/jraffard/ha_mustardOS`, avec la catégorie **Intégration**.
-3. Installez **MustardOS**, puis redémarrez Home Assistant.
-4. Allez dans **Paramètres → Appareils et services → Ajouter une intégration**, cherchez **MustardOS** et saisissez l'adresse IP de la console.
+1. In HACS, open **Integrations → ⋮ menu → Custom repositories**.
+2. Add `https://github.com/jraffard/ha_mustardOS`, with the category **Integration**.
+3. Install **MustardOS**, then restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration**, search for **MustardOS** and enter the console's IP address.
 
-Les mises à jour apparaîtront dans HACS à chaque nouvelle release.
+Updates will appear in HACS with each new release.
 
-### Manuelle
+### Manual
 
-1. Copiez le dossier `custom_components/mustardos` de ce dépôt dans le dossier `custom_components` de votre installation Home Assistant :
+1. Copy the `custom_components/mustardos` folder from this repository into the `custom_components` folder of your Home Assistant installation:
 
    ```
    config/
@@ -60,48 +60,48 @@ Les mises à jour apparaîtront dans HACS à chaque nouvelle release.
            └── ...
    ```
 
-2. Redémarrez Home Assistant.
-3. Allez dans **Paramètres → Appareils et services → Ajouter une intégration**, puis cherchez **MustardOS**.
-4. Saisissez l'adresse IP de la console, affichée sur son tableau de bord (par exemple `192.168.1.50`).
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**, then search for **MustardOS**.
+4. Enter the console's IP address, shown on its dashboard (for example `192.168.1.50`).
 
-Si la console est détectée automatiquement sur le réseau (nom d'hôte `muos-*`), Home Assistant vous proposera directement de l'ajouter.
+If the console is detected automatically on the network (hostname `muos-*`), Home Assistant will offer to add it directly.
 
-### Ajouter une carte au tableau de bord
+### Adding a card to your dashboard
 
-Dans un tableau de bord en mode édition, ajoutez une carte personnalisée :
+In a dashboard in edit mode, add a custom card:
 
 ```yaml
 type: custom:mustardos-card
 ```
 
-Options disponibles pour `mustardos-card` :
+Options for `mustardos-card`:
 
 | Option | Description |
 | --- | --- |
-| `device_id` | Identifiant de la console, si vous en avez plusieurs |
-| `name` | Nom affiché sur la carte |
-| `scene` | `auto` (suit le thème), `day` ou `night` |
-| `show_top` | Affiche les jeux les plus joués (`true` / `false`) |
-| `show_storage` | Affiche le stockage (`true` / `false`) |
+| `device_id` | Console identifier, if you have several |
+| `name` | Name shown on the card |
+| `scene` | `auto` (follows the theme), `day` or `night` |
+| `show_top` | Show the most played games (`true` / `false`) |
+| `show_storage` | Show storage (`true` / `false`) |
 
-Pour la version compacte, utilisez `type: custom:mustardos-mini-card`.
+For the compact version, use `type: custom:mustardos-mini-card`.
 
-## Mise à jour
+## Updating
 
-Remplacez le dossier `custom_components/mustardos` par la nouvelle version, puis redémarrez Home Assistant. La version est indiquée dans `manifest.json`.
+Replace the `custom_components/mustardos` folder with the new version, then restart Home Assistant. The version is listed in `manifest.json`.
 
-## Dépannage
+## Troubleshooting
 
-- **« No MustardOS dashboard answers at this address »** : vérifiez que la console est allumée, que le Web Dashboard est activé et que l'adresse IP est correcte. Les capteurs deviennent indisponibles tant que la console est éteinte, ce qui est normal.
-- **Les capteurs n'apparaissent pas** : vérifiez que l'intégration a bien été ajoutée (Paramètres → Appareils et services) et consultez les journaux de Home Assistant pour le composant `mustardos`.
+- **"No MustardOS dashboard answers at this address"**: check that the console is switched on, that the Web Dashboard is enabled and that the IP address is correct. Sensors become unavailable while the console is off, which is normal.
+- **Sensors don't appear**: check that the integration was added (Settings → Devices & services) and look at the Home Assistant logs for the `mustardos` component.
 
-## Sources et remerciements
+## Sources and acknowledgements
 
-- **MustardOS** : firmware alternatif pour consoles portables. Site officiel : <https://muos.dev/> — dépôts GitHub : <https://github.com/MustardOS>
-- **juju35** : [lien à compléter]
+- **MustardOS**: alternative firmware for handheld consoles. Official website: <https://muos.dev/> — GitHub organisation: <https://github.com/MustardOS>
+- **juju35**: [link to be added]
 
-Ce projet n'est pas affilié à l'équipe MustardOS.
+This project is not affiliated with the MustardOS team.
 
-## Licence
+## License
 
-Ce projet est distribué sous licence [MIT](LICENSE).
+This project is distributed under the [MIT License](LICENSE).
