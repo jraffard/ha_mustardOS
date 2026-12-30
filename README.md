@@ -98,7 +98,7 @@ Replace the `custom_components/mustardos` folder with the new version, then rest
 ## Sources and acknowledgements
 
 - **MustardOS**: alternative firmware for handheld consoles. Official website: <https://muos.dev/> — GitHub organisation: <https://github.com/MustardOS>
-- **juju35**: [link to be added]
+- **juju35**: <https://github.com/juju35>
 
 This project is not affiliated with the MustardOS team.
 
