@@ -12,6 +12,8 @@ const TEXTS = {
     device: "Console", name: "Name", show_top: "Show the most played games",
     show_storage: "Show the storage", scene: "Illustration",
     auto: "Follow the theme", day: "Day", night: "Night",
+    hot: "High temperature: {n} °C", full: "{label}: {n} % used",
+    temperature: "Temperature", battery_low: "Battery low: {n} %",
     d: "d", h: "h", min: "min",
   },
   fr: {
@@ -25,9 +27,22 @@ const TEXTS = {
     device: "Console", name: "Nom", show_top: "Afficher les jeux les plus joués",
     show_storage: "Afficher le stockage", scene: "Illustration",
     auto: "Suivre le thème", day: "Jour", night: "Nuit",
+    hot: "Température élevée : {n} °C", full: "{label} : {n} % utilisés",
+    temperature: "Température", battery_low: "Batterie faible : {n} %",
     d: "j", h: "h", min: "min",
   },
 };
+
+const BATTERY_LOW = 20;
+const usable = (s) => s && !["unknown", "unavailable"].includes(s.state);
+
+/* Alert thresholds, read from the alert sensors (set in the integration options). */
+const thresholdsOf = (e) => ({
+  temp: Number(e.overheating?.attributes.threshold ?? 85),
+  warn: Number(e.storage_full?.attributes.warning_threshold ?? 80),
+  bad: Number(e.storage_full?.attributes.alert_threshold ?? 90),
+});
+const storageLevel = (used, th) => (used > th.bad ? "bad" : used >= th.warn ? "warn" : null);
 
 const textsFor = (language) => TEXTS[(language || "en").split("-")[0]] || TEXTS.en;
 
@@ -57,6 +72,7 @@ const duration = (seconds, t) => {
 const ICONS = {
   pad: '<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a2.6 2.6 0 0 1-4.6 1L15 15H9l-1.700 2a2.600 2.600 0 0 1-4.600-1l-.6-3A5 5 0 0 1 7 7Z" fill="currentColor"/><path d="M8 9v4M6 11h4" stroke="var(--badge)" stroke-width="1.500" stroke-linecap="round"/><circle cx="15" cy="12" r="1" fill="var(--badge)"/><circle cx="17.500" cy="10" r="1" fill="var(--badge)"/>',
   bolt: '<path d="M13 2 5 14h6l-1 8 8-12h-6z" fill="currentColor"/>',
+  warn: '<path d="M12 3 1.5 20.5h21z" fill="currentColor"/><path d="M12 9.5v5M12 17.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
@@ -146,13 +162,19 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .t{display:block;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .s{display:block;font-size:13px;color:var(--ink)}
 .now>span{min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
 .tile{display:flex;flex-direction:column;justify-content:flex-start;background:var(--tile);border-radius:12px;padding:9px 11px;overflow:hidden}
 .tile .l,.tile .x{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .v{display:block;font-size:17px;font-weight:600;line-height:1.35;white-space:nowrap}
 .gauge{display:block;height:4px;border-radius:2px;margin-top:6px;background:color-mix(in srgb,var(--primary-text-color) 14%,transparent);overflow:hidden}
 .gauge b{display:block;height:100%;border-radius:2px;background:#d6a81c}
-.gauge b.ok{background:#3f9f68}.gauge b.bad{background:#d5503f}
+.gauge b.ok{background:#3f9f68}.gauge b.warn{background:#e38a1f}.gauge b.bad{background:#d5503f}
+.alerts{display:grid;gap:6px}
+.alert{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;background:#d5503f;overflow-wrap:anywhere}
+.alert.warn{background:#e38a1f;color:#1b1b1b}
+.alert .ico{flex:none;width:18px;height:18px}
+.pill.alert.bad{background:#d5503f;color:#fff}.pill.alert.warn{background:#e38a1f;color:#1b1b1b}
+.pill.alert .ico{color:inherit;margin:0}
 h3{margin:0 0 6px;font-size:15px;font-weight:500}
 .row{display:grid;grid-template-columns:18px 1fr auto;gap:2px 8px;align-items:baseline;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--primary-text-color) 11%,transparent);font-size:14px}
 .row .n{color:var(--soft);font-size:12px}
@@ -223,7 +245,7 @@ class MustardOSBase extends HTMLElement {
     const all = Object.values(this._hass.entities || {}).filter((e) => e.platform === "mustardos");
     const device = this._config.device_id || all[0]?.device_id;
     const found = { storage: [], device };
-    const classes = { battery: "battery", battery_charging: "charging", connectivity: "online" };
+    const classes = { battery: "battery", battery_charging: "charging", connectivity: "online", temperature: "temperature" };
     for (const entry of all) {
       const state = this._hass.states[entry.entity_id];
       if (entry.device_id !== device || !state) continue;
@@ -268,6 +290,31 @@ class MustardOSBase extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card class="${state}">${this._content(model)}</ha-card>`;
   }
 
+  /* Alerts of the console: temperature, low battery and storage. */
+  _alertItems({ t, e, charging }) {
+    const items = [];
+    const th = thresholdsOf(e);
+    const temperature = Number(e.temperature?.state);
+    if (usable(e.temperature) && temperature > th.temp) {
+      items.push({ level: "bad", text: t.hot.replace("{n}", Math.round(temperature)) });
+    }
+    const level = Number(e.battery?.state);
+    if (usable(e.battery) && !charging && level <= BATTERY_LOW) {
+      items.push({ level: "warn", text: t.battery_low.replace("{n}", Math.round(level)) });
+    }
+    for (const s of e.storage) {
+      const used = Number(s.state);
+      const severity = Number.isNaN(used) ? null : storageLevel(used, th);
+      if (severity) {
+        items.push({
+          level: severity,
+          text: t.full.replace("{label}", escapeHtml(s.attributes.label)).replace("{n}", Math.round(used)),
+        });
+      }
+    }
+    return items;
+  }
+
   _banner(m, pills = "") {
     return `<div class="banner ${m.night ? "night" : "day"}">${scene(m.state, m.charging)}
       <div class="who"><div class="badge">${icon("pad")}</div><div class="names">
@@ -291,7 +338,15 @@ class MustardOSCard extends MustardOSBase {
   }
 
   _content(m) {
-    return `${this._banner(m)}<div class="body">${this._now(m)}${m.state === "off" ? "" : this._tiles(m)}${this._top(m)}${this._storage(m)}</div>`;
+    return `${this._banner(m)}<div class="body">${this._alerts(m)}${this._now(m)}${m.state === "off" ? "" : this._tiles(m)}${this._top(m)}${this._storage(m)}</div>`;
+  }
+
+  _alerts(m) {
+    const items = this._alertItems(m);
+    if (!items.length) return "";
+    return `<div class="alerts">${items
+      .map((i) => `<div class="alert ${i.level}" role="alert">${icon("warn")}<span>${i.text}</span></div>`)
+      .join("")}</div>`;
   }
 
   _now({ t, e, state, game, since }) {
@@ -302,7 +357,6 @@ class MustardOSCard extends MustardOSBase {
   }
 
   _tiles({ t, e, charging }) {
-    const usable = (s) => s && !["unknown", "unavailable"].includes(s.state);
     const tile = (s, label, value, extra) =>
       `<button class="tile" data-entity="${s.entity_id}"><span class="l">${label}</span><span class="v">${value}</span>${extra}</button>`;
     const out = [];
@@ -321,6 +375,11 @@ class MustardOSCard extends MustardOSBase {
       const factor = { s: 1, min: 60, h: 3600, d: 86400 }[e.playtime.attributes.unit_of_measurement] || 1;
       const hours = Math.floor((Number(e.playtime.state) * factor) / 3600);
       out.push(tile(e.playtime, t.playtime, `${hours} ${t.h}`, usable(e.titles) ? `<span class="x">${t.titles.replace("{n}", escapeHtml(e.titles.state))}</span>` : ""));
+    }
+    if (usable(e.temperature)) {
+      const hot = Number(e.temperature.state) > thresholdsOf(e).temp;
+      const value = `<span${hot ? ' style="color:#d5503f"' : ""}>${Math.round(Number(e.temperature.state))} °C</span>`;
+      out.push(tile(e.temperature, t.temperature, value, ""));
     }
     if (usable(e.launches)) out.push(tile(e.launches, t.launches, escapeHtml(e.launches.state), ""));
     if (usable(e.last_boot)) {
@@ -348,7 +407,7 @@ class MustardOSCard extends MustardOSBase {
       .map((s) => {
         const used = Number(s.state);
         const free = number.format((s.attributes.free_bytes || 0) / 1e9);
-        return `<button data-entity="${s.entity_id}"><span class="l"><span>${escapeHtml(s.attributes.label)}</span><span>${Math.round(used)} %</span></span><span class="gauge"><b class="${used >= 90 ? "bad" : ""}" style="width:${used}%"></b></span><span class="x">${t.free.replace("{n}", free)}</span></button>`;
+        return `<button data-entity="${s.entity_id}"><span class="l"><span>${escapeHtml(s.attributes.label)}</span><span>${Math.round(used)} %</span></span><span class="gauge"><b class="${storageLevel(used, thresholdsOf(e)) ?? ""}" style="width:${used}%"></b></span><span class="x">${t.free.replace("{n}", free)}</span></button>`;
       })
       .join("")}</div></div>`;
   }
@@ -369,7 +428,9 @@ class MustardOSMiniCard extends MustardOSBase {
 
   _content(m) {
     const { e, state, game, charging } = m;
-    const chips = [];
+    const chips = this._alertItems(m).map(
+      (a) => `<span class="pill alert ${a.level}">${icon("warn")}<span>${a.text}</span></span>`,
+    );
     if (game) chips.push(`<button class="pill" data-entity="${e.running.entity_id}"><span>${escapeHtml(game)}</span></button>`);
     if (state !== "off" && e.battery) {
       chips.push(`<button class="pill" style="flex:none" data-entity="${e.battery.entity_id}">${charging ? icon("bolt") : ""}${escapeHtml(e.battery.state)} %</button>`);

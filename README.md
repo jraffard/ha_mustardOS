@@ -18,11 +18,17 @@ The integration only **reads** the console's web dashboard. No command is ever s
 - Connectivity (whether the console answers)
 - Charging
 - Playing
+- Overheating (temperature above the alert threshold)
+- Storage full (a storage device above the alert threshold)
 
 **Lovelace cards** (added automatically to the frontend):
 
-- `mustardos-card`: full card (current game, playtime, most played games, storage)
-- `mustardos-mini-card`: compact version
+- `mustardos-card`: full card (current game, playtime, most played games, storage, alerts)
+
+The cards show alerts for the temperature, the battery and the storage. By default: temperature above 85 °C, battery at 20 % or less (while not charging), and for each storage device a warning from 80 % used and an alert above 90 %.
+
+The temperature and storage thresholds can be changed in **Settings → Devices & services → MustardOS → Configure**. The battery threshold is fixed at 20 %.
+- `mustardos-mini-card`: compact version, with the alerts as small pills
 
 The interface is available in French and English.
 
@@ -32,7 +38,7 @@ The interface is available in French and English.
 
 ## Requirements
 
-- A recent Home Assistant version (the code uses config entries and DHCP discovery)
+- Home Assistant 2025.4 or newer (the code uses config entry options and the entity platform helpers of that version)
 - A console running MustardOS, on the same network as Home Assistant
 - The **Web Dashboard** enabled in the console's *Web Services* settings, and the console switched on
 
